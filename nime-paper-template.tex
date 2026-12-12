@@ -35,7 +35,8 @@
 %%
 %%
 %% History of NIME Template Updaters:
-%% Modified by Lauren Hayes, Enrique Tomás, Akito van Troyer, November 8 2026
+%% Modified by Stefano Fasciani, 12 December 2026
+%% Modified by Lauren Hayes, Enrique Tomás, Akito van Troyer, 8 November 2026
 %% Modified by Anna Xambó Sedó, Benedict Gaster, João Tragtenberg, 31 October 2025
 %% Modified by Florent Berthaut, Charles Martin, Yichen Wang, 21 November 2024
 %% Modified by Adnan Marquez-Borbon 30 November 2022
@@ -89,6 +90,62 @@
 %% This suppresses the ACM Reference Format printing.
 \settopmatter{printacmref=false}
 \acmISBN{}
+
+%% Optional: use only for a translated version, not for submission or review.
+%% Uncomment \nimetranslationtrue and replace the placeholders below.
+%% The notice appears automatically above the title; no CLS changes are needed.
+\newif\ifnimetranslation
+\nimetranslationfalse
+% \nimetranslationtrue
+
+%% Replace the following placeholders only for a translated version.
+%%
+%% Spell out and capitalize the language name (for example, ``Spanish'');
+%% do not use abbreviations.
+\newcommand{\nimetranslationlanguage}{[Language]}
+
+%% Give the original paper's full citation: authors, year, title, and
+%% ``Proceedings of the International Conference on New Interfaces for
+%% Musical Expression''. Do not add quotation marks.
+\newcommand{\nimetranslationoriginalcitation}{%
+  [full citation of the original English paper]%
+}
+
+
+%% This notice is one continuous italic paragraph. Source-code line
+%% wrapping does not create rendered line breaks. Do not add \\, \newline,
+%% blank lines, or \par commands within the notice text.
+\newcommand{\nimetranslationnotice}{%
+  \ifnimetranslation
+    {\normalfont\small\itshape
+      This article is a \nimetranslationlanguage\ translation of
+      ``\nimetranslationoriginalcitation'', independently translated by
+      its authors. The paper was originally written, peer-reviewed, and
+      accepted in English. The English version is the version of
+      record.\par}%
+    \bigskip
+    \bigskip
+  \fi
+}
+
+%% Place the optional notice inside the NIME sigconf title box.
+%% This local definition affects this document only; nimeart.cls remains
+%% unchanged.
+\makeatletter
+\def\@mktitle@iii{\hsize=\textwidth
+  \setbox\mktitle@bx=\vbox{\centering
+    \@ACM@title@width=\hsize
+    \parbox[t]{\@ACM@title@width}{%
+      \centering
+      \nimetranslationnotice
+      \@titlefont
+      \@title\@translatedtitle%
+      \ifx\@subtitle\@empty\else
+        \par\noindent{\@subtitlefont\@subtitle\@translatedsubtitle}%
+      \fi
+    }%
+    \par\bigskip}}%
+\makeatother
 
 %%
 %% end of the preamble, start of the body of the document source.
