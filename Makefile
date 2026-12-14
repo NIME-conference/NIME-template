@@ -3,6 +3,7 @@
 PAPER_TEMPLATE = nime-paper-template
 MUSIC_TEMPLATE = nime-music-workshop-template
 ALT_NIME_TEMPLATE = nime-alt-template
+PAPER = nime-paper
 
 # Full compilation rule with BibTeX
 define compile_tex
@@ -19,6 +20,9 @@ $(PAPER_TEMPLATE).pdf: $(PAPER_TEMPLATE).tex
 $(MUSIC_TEMPLATE).pdf: $(MUSIC_TEMPLATE).tex
 	$(compile_tex)
 
+$(PAPER).pdf: $(PAPER).tex references.bib acronyms.tex
+	$(compile_tex)
+
 $(ALT_NIME_TEMPLATE).pdf: $(ALT_NIME_TEMPLATE).tex
 	$(compile_tex)
 
@@ -26,7 +30,7 @@ all: $(MUSIC_TEMPLATE).pdf $(PAPER_TEMPLATE).pdf $(ALT_NIME_TEMPLATE).pdf
 
 # Clean generated files
 clean:
-	rm -f $(PAPER_TEMPLATE).pdf $(MUSIC_TEMPLATE).pdf $(ALT_NIME_TEMPLATE).pdf
+	rm -f $(PAPER_TEMPLATE).pdf $(MUSIC_TEMPLATE).pdf $(ALT_NIME_TEMPLATE).pdf $(PAPER).pdf
 	rm -f *.aux *.log *.out \
 		*.bbl *.blg *.fls *.fdb_latexmk \
 		*.synctex.gz

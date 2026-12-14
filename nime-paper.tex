@@ -1,0 +1,591 @@
+%%
+%% NIME 2027 paper adapted from Chapter 5 of the thesis
+%% "Improving the TorqueTuner for Musical Applications" (Maxwell Gentili-Morin),
+%% source: Thesis_Manuscript/sections/Chapter4.tex.
+%%
+%% Built on nime-paper-template.tex (NIME 2027, 2-column paper track).
+%%
+%% Commands for TeXCount
+%TC:macro \cite [option:text,text]
+%TC:macro \citep [option:text,text]
+%TC:macro \citet [option:text,text]
+%TC:envir table 0 1
+%TC:envir table* 0 1
+%TC:envir tabular [ignore] word
+%TC:envir displaymath 0 word
+%TC:envir math 0 word
+%TC:envir comment 0 0
+%%
+%% For submission and review of your manuscript please change the
+%% command to \documentclass[sigconf, anonymous, review]{nimeart}.
+%%
+%% When submitting camera ready, please change the command
+%% to \documentclass[sigconf]{nimeart}
+%%
+% \documentclass[sigconf,anonymous,review]{nimeart}
+\documentclass[sigconf]{nimeart}
+%%
+
+%% This package avoids urls margin overflow
+\usepackage{xurl}
+
+\usepackage{CJKutf8}
+
+%% Packages carried over from the thesis
+\usepackage{siunitx}   % \ang
+\usepackage{listings}  % code listings
+
+%% Acronyms (same definitions as the thesis, see acronyms.tex).
+%% No list of acronyms is printed, so no makeglossaries step is needed:
+%% \gls expands the long form on first use and the short form afterwards.
+\usepackage[acronym, nopostdot, nonumberlist]{glossaries}
+\glsdisablehyper
+\loadglsentries{acronyms.tex}
+
+\graphicspath{{images/}}
+
+%% Code listing style from the thesis
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    numbers=left,
+    numbersep=5pt,
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    tabsize=2
+}
+\lstset{style=mystyle}
+
+%% \BibTeX command to typeset BibTeX logo in the docs
+\AtBeginDocument{%
+  \providecommand\BibTeX{{%
+    Bib\TeX}}}
+
+\setcopyright{cc}
+\copyrightyear{2027}
+\acmYear{2027}
+\acmDOI{}
+
+%% These commands are for a PROCEEDINGS abstract or paper.
+%% Make sure this is up to date with the correct edition of NIME.
+\acmConference[NIME '27]{International Conference on New Interfaces for Musical Expression}{June 21--25,
+  2027}{Paris, France}
+%% This suppresses the ACM Reference Format printing.
+\settopmatter{printacmref=false}
+\acmISBN{}
+
+%% Optional: use only for a translated version, not for submission or review.
+%% Uncomment \nimetranslationtrue and replace the placeholders below.
+%% The notice appears automatically above the title; no CLS changes are needed.
+\newif\ifnimetranslation
+\nimetranslationfalse
+% \nimetranslationtrue
+
+%% Replace the following placeholders only for a translated version.
+\newcommand{\nimetranslationlanguage}{[Language]}
+\newcommand{\nimetranslationoriginalcitation}{%
+  [full citation of the original English paper]%
+}
+
+%% This notice is one continuous italic paragraph. Source-code line
+%% wrapping does not create rendered line breaks. Do not add \\, \newline,
+%% blank lines, or \par commands within the notice text.
+\newcommand{\nimetranslationnotice}{%
+  \ifnimetranslation
+    {\normalfont\small\itshape
+      This article is a \nimetranslationlanguage\ translation of
+      ``\nimetranslationoriginalcitation'', independently translated by
+      its authors. The paper was originally written, peer-reviewed, and
+      accepted in English. The English version is the version of
+      record.\par}%
+    \bigskip
+    \bigskip
+  \fi
+}
+
+%% Place the optional notice inside the NIME sigconf title box.
+%% This local definition affects this document only; nimeart.cls remains
+%% unchanged.
+\makeatletter
+\def\@mktitle@iii{\hsize=\textwidth
+  \setbox\mktitle@bx=\vbox{\centering
+    \@ACM@title@width=\hsize
+    \parbox[t]{\@ACM@title@width}{%
+      \centering
+      \nimetranslationnotice
+      \@titlefont
+      \@title\@translatedtitle%
+      \ifx\@subtitle\@empty\else
+        \par\noindent{\@subtitlefont\@subtitle\@translatedsubtitle}%
+      \fi
+    }%
+    \par\bigskip}}%
+\makeatother
+
+%%
+%% end of the preamble, start of the body of the document source.
+\begin{document}
+
+%% Title taken from the thesis chapter title.
+\title[TorqueTuner v3]{System Redesign and Characterization/Evaluation of the TorqueTuner v3}
+
+%% TODO: check affiliation, add email and any co-authors.
+\author{Maxwell Gentili-Morin}
+\email{TODO@example.com}
+\affiliation{%
+  \institution{McGill University}
+  \city{Montr\'eal}
+  \country{Canada}
+}
+
+\renewcommand{\shortauthors}{Gentili-Morin}
+
+%% TODO: draft abstract assembled from the thesis abstract; revise for the paper.
+\begin{abstract}
+  Low cost, reliability, and responsiveness are key factors for \gls{dmi}
+  adoption by musicians. As such, the haptic response in a \gls{dmi} should follow the same requirements.
+  The \gls{tt} v2, a \gls{1-dof} haptic device built with an ESP-32 microcontroller and the Moteus controller, suffers from reliability issues, as the motor self-oscillates and unpredictably enters an uncontrollable spin until its power is removed.
+  I created the TorqueTuner v3 by updating its hardware using the Moteus controller's \gls{pid} and a Raspberry Pi 4 for greater computational power. By using the Moteus \gls{pid}, the \gls{tt} v3 can access an already tuned \gls{pid} with a closed-loop control rate of 30 kHz between the controller and the motor, ensuring maximal responsiveness, optimal motor fidelity, and minimal self-oscillations.
+  I refine the software's rendering of effects to provide a more generalized and customizable environment for crafting haptic effects, and extend the \gls{tt}'s use cases with additional data streams, such as audio. I analyze the \gls{tt} v3's latency, haptic response, and haptic stability to evaluate the changes made to the system.
+\end{abstract}
+
+%% TODO: pick final keywords.
+\keywords{Haptics, Force-Feedback, Digital Musical Instruments, TorqueTuner, Latency, Open-Source Hardware}
+
+%%
+%% This command processes the author and affiliation and title
+%% information and builds the first part of the formatted document.
+\maketitle
+
+\glsresetall
+
+\section{Introduction}
+
+In this paper, I present the changes made to the TorqueTuner along with three quantitative evaluations suited to compare the latency, torque response, temperature, and haptic stability of the \gls{tt} v2 and v3.
+
+The culmination of the changes are presented within the Figure.~\ref{fig:TT-3} where the entire system can be housed within a Eurorack module and have multiple Moteus modules  connected to a single Raspberry Pi and running simultaneously.
+
+\begin{figure}[!htb]
+    \centering \includegraphics[width=0.8\linewidth]{figures/IMG_3936.jpg}
+    \caption{Third revision of the TorqueTuner integrated into a Eurorack Module case.}
+    \Description{Photograph of the TorqueTuner v3 mounted in a Eurorack module case, with the motor dial on the front panel.}
+    \label{fig:TT-3}
+\end{figure}
+
+\citet{NIME20_52} selected the ESP-32 to render haptic effects and send torque/velocity data to the Mechaduino system. The compact format and Wi-Fi capability of the ESP-32 were needed, as the TorqueTuner was designed to be embedded-able into \gls{dmi}'s, like the T-Stick as per the Figure.~\ref{Fig:TTV1}~\cite{Malloch2007}.
+However, the shift to using the Moteus controller~\cite{Pieper} and motor~\cite{Pieper2} to replace the now discontinued Mechaduino system~\cite{mechaduino2018}, creating a more sustainable development system, rendered the TorqueTuner table-bound (as seen in Figure.~\ref{fig:TT-re}) with a larger 120-watt power brick to supply the motor instead of the 3.7V battery that the previously used Mechaduino motor had, making the TorqueTuner an evaluation tool for testing haptic effects.
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.75\linewidth]{figures/TorqueTunerTStick.png}
+    \caption{The TorqueTuner v1. This implementation runs on batteries and has its enclosure modified to fit two T-Sticks on either end.}
+    \Description{Photograph of the first TorqueTuner, a small cylindrical motor module with a T-Stick attached on either side.}
+    \label{Fig:TTV1}
+\end{figure}
+\begin{figure}[!htb]
+    \centering \includegraphics[width=0.75\linewidth]{figures/TorqueTunerV2.jpg}
+    \caption{Second revision of the TorqueTuner~\cite{Albert_HAID2022}. It includes a screen with buttons to cycle through the effects and a housing to contain all the components including the power brick.}
+    \Description{Photograph of the TorqueTuner v2, a 3D-printed box with a rotary dial on top and a small screen with buttons.}
+    \label{fig:TT-re}
+\end{figure}
+As such, I conducted an evaluation of the TorqueTuners' latency and technical specifications.
+This analysis revealed that the custom firmware of the Moteus controller, the \gls{pid} implementation on the ESP-32, and the \gls{i²c} interface collectively triggered motor spin-outs and undesirable oscillations.
+These issues render the TorqueTuner unreliable and potentially unsafe.
+
+The custom implementation of the Moteus firmware's \gls{i²c} was believed to be the primary factor contributing to the observed haptic problems.
+Eliminating the \gls{i²c} implementation requires the use of the original \gls{can-fd} communication protocol of the Moteus System.
+The MJbots ecosystem remains a robust, well-supported, and open-source platform that continues to receive incremental updates. Therefore, I continue to employ the MJbots architecture for its compatibility with a wide range of motors. All that is required is to update the firmware to the most recent stable release.
+To interface with the controller over \gls{can-fd}, I opted to switch to the Raspberry Pi platform for its compatibility with the Moteus controllers---facilitating the recoding of the haptic rendering software---and its greater number of processing cores, increased \gls{gpio}, and audio capability, providing the haptic system with enough computational power and \gls{io}-space to tackle future projects involving audio processing.
+
+The four evaluations highlight some of the most salient qualities of haptic devices that users will notice during an interaction. By testing the latency, I can quantify how responsive the \gls{tt} will be to users and determine the maximum detail and the minimum torque that a haptic effect can exert onto the \gls{tt} before noise and oscillations begin to creep in. As there has been a change in the communication protocol from \gls{i²c} to \gls{can-fd} and a change in the haptic rendering engine, I verified the linearity of the motor in response to positional commands, if the response is not linear, then there will be no reproducible or expected output. Tests on the Moteus system's torque output had shown a non-linear response at high torque value, leading to the testing of the systems heat dissipation methodology. Understanding how the system manages heat is thus important to ensure a linear response in the torque output.
+
+Finally, I conducted a stability test to verify if the redesign of the TorqueTuner had eliminated the spin-outs and micro oscillations.
+\section{Hardware Redesign/Improvements} \label{sec:HRI}
+
+The new TorqueTuner contains a Raspberry Pi 4 for the haptic rendering and software mapping with a MJBots Pi3Hat Raspberry Pi hat connected to it (as seen in Figure.~\ref{fig:PP}) to communicate with the Moteus controller over high speed CAN-FD~\cite{PieperPi3hat}, Mjbots R4.11 controller~\cite{Pieper} and the MJBots MJ5208~\cite{Pieper2}.
+
+Migrating from the ESP-32 to the Raspberry Pi, the \gls{tt} now operates on 4 cores clocked at 1.5 GHz, making it more computationally powerful. The \gls{tt} also maintains its Wi-Fi capability and has more \gls{gpio} cores.
+
+The \gls{rpi} 4 connects to the controller via two methods.
+First, there is the \gls{can-fd} over \gls{usb} connection with a clock speed of 800 Hz.
+The USB connection is not necessarily fast; however, it provides a reliable and simple-to-implement solution for testing purposes.
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.75\linewidth]{figures/DSCF2033.png}
+    \caption{The Raspberry Pi 4 and Pi3Hat boards in their intended configuration~\cite{PieperPi3hat}.}
+    \Description{Photograph of a Pi3Hat expansion board stacked on top of a Raspberry Pi 4.}
+    \label{fig:PP}
+\end{figure}
+The second option, which I chose, is the Pi3Hat board.
+The Pi3Hat is an extension board for the \gls{rpi} designed by MJBots to connect up to six controllers/motors in parallel to the \gls{rpi} at speeds greater than 1000 Hz.
+We opted for this option, as 1000 Hz is the optimal refresh rate for haptic rendering~\cite{salisburyHapticRendering2004}.
+Currently, the project only uses one motor and, as such, does not fully utilize the Pi3Hat connections.
+The added array of \gls{can-fd} busses can be utilized in future projects that require more than one motor.
+
+The voltage regulator and \gls{lcd} of the \gls{tt} v2~\cite{Albert_HAID2022} have also been removed.
+Now, users are to use the provided command-line interface to change and interact with the TorqueTuner.
+
+The \gls{3d}-housing is also modified to accommodate the changes made to the system.
+
+\section{Software Rework}
+The \gls{tt} software has migrated from the ESP-32 coding environment to the \gls{rpi} \gls{os}.
+The code is still in C++ but now runs within an \gls{os} and is thus compiled for Linux. That means that the TorqueTuner software can run on any Linux-compatible system and can easily interface with the Moteus controller over the \gls{can-fd} to \gls{usb} adapter.
+% Otherwise, developers would need to extend the software to use their desired \gls{can-fd} interface.
+Developers are therefore required to use \gls{cmake} to install and link the required libraries.
+
+I re-coded the software from the ground up, maintaining its key features such as the haptic effect, multi-core processing, and \gls{osc}/Libmapper routing~\cite{Albert_HAID2022}.
+Improvements made to the system are:
+\begin{itemize}
+    \item Migration of the \gls{pid} system from the haptic rendering system to the motor controller.
+    \item New torque rendering system that leverages the \gls{pid} on the controller.
+    \item New audio processing capabilities.
+\end{itemize}
+
+\section{Migration of the PID system}
+The \gls{pid} receives a target value and reaches it at a rate depending on the positional and differential coefficients used. It is a simple, yet efficient, closed-loop system that can adapt to variations set within the real world, such as friction and the momentum of motors. Within haptics, these forces are affected by the grip of the user and the exerted force, resulting in dynamic force changes that the \gls{pid} must be capable of reacting to. For example, situations like undamped oscillations can occur when the user is not gripping the haptic system's end effector, thus relying on the \gls{pid}'s calibration to compensate for it.
+As described in Appendix.~\ref{app:PID}, a \gls{pid} is a proportional, integral, and derivative controller. That has the coefficients ($K_p, K_i, K_d$) that are meant to balance . Within a haptic system, $K_d$ and $k_i$ affect how the system dampens the response to the user's input.
+At lower sample rates, $K_d$ is increased to prevent oscillations, but consequently makes the system feel more unresponsive. The lack of responsiveness can thus flatten and limit the perception of pertinent details in the haptic effect, reducing its saliency and reactivity to changes in force.
+As such, a higher sample rate is desired for rendering haptic effects to reduce the $K_d$ coefficient (and systems latency), allowing for crisper responses~\cite{salisburyHapticRendering2004}. To increase the saliency of the haptic effects, I chose not to implement the \gls{pid} in software and instead use the \gls{pid} found onboard the Moteus Controller.
+
+The Moteus Controllers \gls{can-fd} protocol can operate at as high as 2 kHz~\cite{pieperOptimizingMoteusCommand} when using the \gls{gpio} data channels on the Raspberry Pi, and its \gls{pid} at a closed-loop sample rate of 30 kHz.
+Thus, I updated the custom firmware on the R4.11 controller, reestablishing the \gls{pid} and \gls{can-fd} channels on the controller and implemented the C++ Moteus Pi3Hat Library in the TorqueTuner software.
+These upgrades maximize the haptic rendering capabilities of the Moteus system.
+For backward compatibility, the software can also use the \gls{can-fd}/\gls{usb} interface mentioned above to communicate with the controller by setting a compiler flag in the CMAKE file.
+
+\section{Linearity response of the Moteus controller to positional commands}
+\gls{pid} controllers do not respond linearly to a position command. Instead, they increment the output to the target value at a rate proportional to the sample rate of the system and its coefficients.
+This non-linear response could affect the resulting output of the haptic effect. Theoretically, the 30 kHz closed-loop rate of the Moteus system would therefore begin to respond to a command after 0.033 milliseconds. If tuned accordingly, the Moteus system should have a quick and perceptually linear response to a position command.
+
+Therefore, I therefore tested the response of the TorqueTuner's system to verify if further calibration is required and if there was an improvement in the torque values between the ESP-32 and the \gls{rpi} variants of the TorqueTuner.
+
+In the case of the ESP-32 variant of the TorqueTuner, the haptic rendering firmware sends direct torque data to the Moteus controller by circumventing its \gls{pid}. Tests for linearity are therefore non-essential as the focus is on guaranteeing that the new revision of the TorqueTuner maintains a linear response with the re-inclusion of the \gls{pid}.
+
+
+\section{New Torque Rendering system}\label{sec:ntrs}
+Within the Moteus system, there are three different ways to control the motor. Both positional and velocity controls employ the system's \gls{pid}, whilst the feedforward force control does not, relying on the user to set their own \gls{pid} if desired. Optimally, it is recommended to use the control schemes that take advantage of the Moteus' closed loop \gls{pid}, that being the positional and velocity based controls.
+\begin{lstlisting}[label={lst:cmpr}, style=mystyle,language=C++, caption=This function takes the relative position of the motor and then applies the output from a function to the position.]
+    double std_haptic_effect::torque_Rendering(double position,double functions_output){
+    return position-functions_output;}
+\end{lstlisting}
+I applied two methods that leverage the positional control method of the Moteus controller when integrating the haptic rendering system into the TorqueTuner. As will be seen in Sec.~\ref{sec:linrespons}, the \gls{pid} linearly scales the torque to the target position, limiting it to a maximum torque threshold. The further the target position, the stronger the torques on the motor will be. The first method simply sets a target position. This method is efficient and leverages the \gls{pid}'s refresh rate on the controller. However, for effects such as detents, the distance between each click is mapped to the torque values. The finer the click effect becomes, the finer the torque, as seen in Fig.~\ref{fig:click_effect_trq}.
+
+The second method, as seen in Lst.~\ref{lst:cmpr}, seeks to resolve this issue by encoding the desired torque as the difference in the motor's current position.
+The amount of torque can therefore be scaled based on the desired amount. The caveat is that the scaling becomes dependent on the system's sample rate (1000 to 2000 Hz).
+
+This section details two haptic effects that apply the second method mentioned above: the click effect and the spring effect. The click effect employs a series of detents of which the distance and strength can be modified to create a variety of "clicky" responses. The spring effect is akin to the click effect except that there are no detents and the resistance felt by the user is maintained when the motor rotates away from the initial position.
+
+These effects were chosen as they were present on v2 of the \gls{tt} and thus can be used to compare both \gls{tt} versions. The instant change in torque of the click effect and the maintained torque of the spring allows for the observation of the haptic rendering engine the \gls{tt} response and stability to user input.
+
+\subsection{Click effect}
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=\linewidth]{figures/Click_example1.pdf}
+    \caption{Example of the maximum torque of the click function when the distance of the clicks and the maximum torque are linearly dependent on one another. Modulo 1 and 2 represent the value at which the linear equation is modulated by.}
+    \Description{Plot of the click function's maximum torque against position for two modulo values, showing sawtooth-shaped curves.}
+    \label{fig:click_effect_trq}
+\end{figure}
+Using the first method discussed above, the click effect leverages the Moteus controller's \gls{pid} "set-position" command to have the motor latch to a position. Any deviation from that point results in a generation of force relative to the deviation and in the opposite direction.
+After the motor's position crosses a threshold, also known as the maximum click distance, a new latched position is set to the current motor's position. As discussed in the previous Sec.~\ref{sec:ntrs}, directly using the "set-position" command suffers links the maximal torque of the click effect to the inter-click interval.
+A new version, as seen in Lst.~\ref{lst:clickv2}, was therefore written using the second methodology, which increases the latched distance as the motor moves further away from the zero point, resulting in greater torque exerted between each click. This revision of the click effect, using the function references in Lst.~\ref{lst:cmpr}, can thus generate larger amounts of torque per click interval. However, a larger instantaneous change in the torque exerted by the motor at smaller click intervals can induce oscillations that require an increase in damping or a reduction in click strength.
+\begin{lstlisting}[label={lst:clickv2}, style=mystyle,language=C++, caption=Implementation of the click effect. The out\_position is computed from substracting the scaled ratio between the distance of the motor from the latched position (relative position) and the inter-click interval (maximum click distance). Out cv1 is rounded to remove the noise present in the hall effect encoder data used by the motor.]
+    relative_position = get_relative_position(pos, latched_position);
+    if(std::abs(relative_position) < max_click_distance) {
+        m_out.out_cv1 = round((relative_position/max_click_distance)*1000.0)/1000.0;
+        m_out.out_position = latched_position - m_out.out_cv1*click_strength;}
+   else {latched_position = pos;}}
+\end{lstlisting}
+\subsection{Spring effect} \label{subsec:spring}
+With the TorqueTuner v3, a new class for generating haptic effects called the function generator was created. This class applies the logistic curve (Fig.~\ref{fig:logistic_equation}, Eq.~\ref{eq:logistic_equation}) to any data value.
+This class is used by the spring effect to calculate the response curve to the angular position of the motor.
+\begin{equation} \label{eq:logistic_equation}
+    f_l(x) = 1- \frac{2}{1+(\frac{r+x}{r-x})^-\beta}
+\end{equation}
+Its purpose is to create a continuous function capable of generating commonly used curves within haptic effects as seen in the Feelix software.
+\begin{lstlisting}[label={lst:logfunc}, style=mystyle,language=C++, caption=Implementation of spring effect. $\beta$ is the exponential coefficient of both functions. Range is the value at which the function reaches the value 1.]
+double Function_Generator::logistic_function(double x){
+    return 1.0 - ( 2.0 / ( 1.0 + pow( (range + x) / ( range - x ), - beta ) ) );}
+double Function_Generator::calculate(double x){
+    x_clipped = clip(x, -range, range);
+    return logistic_function( x_clipped );}
+\end{lstlisting}
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=\linewidth]{figures/function_example1.pdf}
+    \caption{Example of the logistic function at different values of $\alpha$}
+    \Description{Plot of several S-shaped logistic curves ranging from -1 to 1, each with a different steepness.}
+    \label{fig:logistic_equation}
+\end{figure}
+
+\section{Audio Processing Capabilities}
+\citet{Frisson2022ForceHost} had developed a prototype of the \gls{tt} with embedded audio using the Espressif LyraT~\cite{Espressif_ESP32_LyraT}. In their version, they leverage FAUST (Functional Audio Stream) to compile and create tightly integrated audio with haptics.
+In line with that vision, I have extended the Raspberry Pi version of the TorqueTuner with the RTAudio library to process audio in parallel with the haptic effects. Any USB-compatible audio device can be connected and configured for use with the \gls{tt} software. It can run at the standard 44.1 - 96 kHz sample rate.
+One specific use is to encode the haptic effects' angle, torque, and velocity data as \gls{cv} values and send them over \gls{dc}-coupled audio interfaces' audio ports, such as the Expert Sleepers ES-8~\cite{ExpertSleepers_ES8}. Such audio capabilities thus extend the \gls{tt}'s use into the domain of synthesizer gear.
+\section{Description of the Quantitative Analysis Methodologies}
+To verify the improvements of the rebuilt TorqueTuner v3 system, I tested the TorqueTuner's haptic rendering latency, response to input, and haptic data capabilities for mapping.
+
+\subsection{Latency Test}
+First, I determined the latency's standard deviation by sampling 50 data points from the round-trip time for sending and receiving data from the TorqueTuner. The latency takes into account any calculations done for the haptic rendering and the switching between haptic effects. The code used to time the process was adapted from the creator of the MJBots Moteus Controller~\cite{pieperOptimizingMoteusCommand}.
+
+\begin{lstlisting}[label={lst:clock}, style=mystyle,language=C++, caption=Code for getting the raw monotonic clock value from the \gls{rpi} system]
+#ifdef TIMED
+namespace {
+    // A simple way to get the current time accurately as a double.
+    static double GetNow() {
+      struct timespec ts = {};
+      ::clock_gettime(CLOCK_MONOTONIC_RAW, &ts);
+      return static_cast<double>(ts.tv_sec) +
+          static_cast<double>(ts.tv_nsec) / 1e9;}}
+#endif
+\end{lstlisting}
+
+It uses the local oscillator clock of the \gls{rpi} system, which is not interrupted by the \gls{ntp} system, to measure the time between code executions. This clock is called the raw monotonic clock. Having it not interrupted and synchronized with other processes by the \gls{ntp} allows a more accurate measurement of the process loop that would occur with the monotonic clock, increasing the standard deviation of the latency measurements.
+
+To measure the mean and standard deviation, I applied the equations:
+\begin{align}
+    \mu &= \frac{1}{N}\sum^N_{i=1}x_i \label{eq:mean_std_error}\\
+    \sigma &= \sqrt{\frac{1}{N}\sum^N_{i=1}(x_i-\mu)^2} \label{eq:mean_std_error2}
+\end{align}
+Here, $\mu$ represents the mean of the recorded values and $\sigma$ the standard deviation. $N$ is the sample size taken and $x_i$ is the sample at position i in the sample set.
+
+
+This translates into the code in Lst.~\ref{lst:cmp}.
+\begin{lstlisting}[label={lst:cmp}, style=mystyle,language=C++, caption=Code for calculating the mean and std deviation of the latency data]
+#ifdef TIMED
+    const auto now_whole_process = GetNow();
+    if (now_whole_process > status_time) {
+      if (hz_array.size() == std_sum_size){
+        for (const float& val : hz_array){
+          std_val += val;}
+        std_val = std_val/std_sum_size;
+        for (const float& val : hz_array){
+          std_error += std::pow((val-std_val),2);}
+        std_error = std::sqrt(std_error/std_sum_size);
+        // Print values here
+        std_val = 0;
+        std_error = 0;
+        hz_array = {};}
+      hz_array.push_back(1/(hz_count / kStatusPeriodS)*1000);
+      hz_count = 0;
+      status_time += kStatusPeriodS;}
+#endif
+\end{lstlisting}
+
+Lst.~\ref{lst:cmp} takes 50 samples from the main haptic rendering loop and then outputs the average and standard deviation of its latency.
+I let the TorqueTuner run for multiple cycles to see if there was a change in the data. I continued to test for any edge cases by stopping the controller's data transfer process, interacting with the effects, or effect changes.
+
+The code taken from the \gls{rpi} was then adapted for use on the ESP-32, only the clock naming scheme was modified to account for the different systems.
+
+\subsection{Response of the TorqueTuner}
+To measure the response of the TorqueTuner v3, I sent position commands in increments to the Moteus controller, measuring the output torque of the system on a Valor 1000 Compact Scale~\cite{Valor1000Compact}.
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.75\linewidth]{figures/IMG_3287.jpg}
+    \caption{Demonstrates the rig used to measure the applied torque of the system.}
+    \Description{Photograph of the measurement rig: a wooden bar attached to the motor shaft presses down on a digital bench scale.}
+    \label{fig:v1000}
+\end{figure}
+I then recorded on video the change in applied weight on the balance.
+A delay of 0.5 seconds was applied between each increment to ensure that the balance stabilized and its value could be recorded. The process was repeated 3 times to ensure repeatability.
+
+The results were then converted from the displayed grams to a resulting torque value using the equation:
+\begin{equation} \label{eq:force}
+    F = \frac{m}{1000}g
+\end{equation}
+$m$ is the recorded mass on the scale in grams that is then converted to kilograms. The recorded mass is then multiplied by the gravitational constant $g$ to yield the resulting force. Using the force value obtained from Eq.~\ref{eq:force}, the applied angular torque of the motor is then calculated.
+\begin{align}
+    T &= rFsin(\theta) \\
+    T &= r*F*0.998
+\end{align}
+Here, $r$ is the distance of the rotating mass away from the motor, the length of the wood bar in Fig.~\ref{fig:v1000}.
+In the above equation, $sin(\theta) = 0.998$ as the approximate angle of the system is $\ang{86}$.
+
+Once the maximum torque values were calculated, they were compared to the recorded torque values output by the Moteus controller to verify whether the controller's recorded torque was similar to the torque recorded by the balance.
+
+The mean and error of the three tests from the controller's output torque were calculated using the same equations as seen in Eqs.~\ref{eq:mean_std_error} and \ref{eq:mean_std_error2}.
+
+The resulting torque from the controller on the ESP-32 system was then sampled.
+
+\subsection{Haptic effect stability}
+To test the stability of the haptic effects on each version of the TorqueTuner, I recorded the Linear spring effect of both versions and compared how the TorqueTuner renders them. Both versions sent their angular position over \gls{osc} to a Python script. In said script, the position is normalized and plotted. Each graph is then used to compare the response.
+
+\section{Results}
+
+\subsection{Latency Test}\label{subsec:latency}
+As seen in Table~\ref{tab::latency}, there is a 0.65 millisecond decrease in the latency of the haptic rendering loop when switching from the \gls{i²c} implementation to the Pi3Hat implementation. The error has also decreased by $95.65 \%$. The simple \gls{usb} method also has the highest latency at 1.77 milliseconds.
+\begin{table}[!htb]
+\caption{Latency of the three communication protocols used to transmitting data from v2 and v3 of the TorqueTuner. \gls{i²c} is the communication protocol used for the ESP-32, and the \gls{can-fd} protocol was used for the \gls{rpi}.}
+\label{tab::latency}
+\begin{tabular}{lll}
+\toprule
+Data Stream     & Latency (ms) & Error ($\delta$) \\
+\midrule
+I²C (ESP-32)    & 1.19         & 0.069 \\
+\glsentryshort{can-fd} (USB)    & 1.77         & 0.017 \\
+\glsentryshort{can-fd} (Pi3Hat) & 0.54         & 0.003 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A spike of 2.4 milliseconds in the \gls{i²c} variant's latency was observed when switching between effects and at random times during runtime. The reading and writing of the haptic effects are the major contributors to the system's latency, as the process loop quickens to 0.5 ms when shut off on the ESP-32.
+
+\subsection{Torque response to input on the TorqueTuner} \label{sec:linrespons}
+The maximum torque of the MJ5208 is $1.7 Nm$~\cite{Pieper2}. The TorqueTuner v2 limited the torque of the device in software to match that of the Mechaduino system previously used at $0.45 Nm$.
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=\linewidth]{figures/torque_response_multiple_runs1.pdf}
+    \caption{The recording of the torque from the internally recorded values of the Moteus controller.}
+    \Description{Plot of torque reported by the Moteus controller against command step, increasing linearly across several runs.}
+    \label{fig:t_init_out}
+\end{figure}
+
+V3 of the \gls{tt} removes the software limitation the v2 had, allowing the TorqueTuner to utilize the full range of torque from the Moteus system. When subjecting the motor to a high static resistance as it slowly increases its torque, Fig.~\ref{fig:t_init_out} shows that the Moteus system's \gls{pid} yields a linear position-to-torque response.
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=\linewidth]{figures/torque_out.pdf}
+    \caption{The recording of the torque from the Valor 1000 Compact Scale~\cite{Valor1000Compact}.}
+    \Description{Plot of torque computed from the scale readings against command step, rising linearly then dropping after about 20 steps.}
+    \label{fig:tout}
+\end{figure}
+
+Validating the recorded torque values of the Moteus controller, the values, as shown in Fig.~\ref{fig:tout}, calculated from the scale measurements yielded a linear response in the output torque of the \gls{rpi} system with a noticeable decrease after 20 steps. The calculated resulting torque is $0.8 Nm$.
+
+\begin{figure*}[t]
+   \begin{minipage}{0.48\textwidth}
+     \centering
+     \includegraphics[width=1\linewidth]{figures/collected_tests.pdf}
+     \caption{Recorded Torque from the Moteus Controller after 3 tests. Each step is an increase in the command position by 0.01 rotation.}
+     \Description{Plot of the controller's recorded torque for three consecutive test runs against command step.}
+     \label{Fig:postests}
+   \end{minipage}\hfill
+   \begin{minipage}{0.48\textwidth}
+     \centering
+     \includegraphics[width=1\linewidth]{figures/err_std.pdf}
+     \caption{The mean and standard deviation of the recorded torque.}
+     \Description{Plot of the mean recorded torque across the three runs with a standard deviation band, against command step.}
+     \label{Fig:stderr}
+   \end{minipage}
+\end{figure*}
+With the established torque response curve, I collected the torque-normalized values recorded from the system.
+Further tests showed a maintained linearity in response. With each subsequent run, the maximum torque decreased significantly after the 15th step (0.15 of a rotation), according to Figs.~\ref{Fig:postests} and \ref{Fig:stderr}. By the $3^{rd}$ run, the maximum torque was reduced to 0.5 points of the motor's maximum torque.
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=\linewidth]{figures/torque_temp_extended.pdf}
+    \caption{A test conducted to observe the increase in temperature of the Moteus Controller when the motor is applying its maximum torque. The red vertical line indicates when the motor has reached max torque output. The output temperature data is formatted in integer values.}
+    \Description{Plot of controller temperature and torque over time; temperature climbs steadily after the motor reaches maximum torque.}
+    \label{fig:tte}
+\end{figure}
+
+\subsection{Temperature effects}
+Suspecting that the MJBots system's running temperature is causing the reduction in torque values, I run the test on a separate day to ensure that the motor and controller are at room temperature, recording both the temperature and the torque value. As seen in Fig.~\ref{fig:tte}, the 10 second line indicates that the motor is subjected to a continuous maximum torque value. At that stage, the controllers temperature continuously heats up to $55^{\circ}$; at this point the copper winding begins to smoke, most likely bypassing the rated temperature of the motor of $80^{\circ}$ as discussed in one of the creator's threads~\cite{MJBOTS_Moteus_thermistors_2024}.
+
+Subsequently, I performed two more tests as seen in Fig.~\ref{fig:tht} that demonstrate that the power limit was derated~\cite{MJBOTS_Moaar_Power_2025} to avoid any damage to the components.
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=\linewidth]{figures/two_held_tests.pdf}
+    \caption{Two subsequent tests conduct to verify the time it takes until the Moteus controller regulates the power supplied at max continuous torque to the motor to prevent any thermal damage to the \gls{mosfet} on the controller.}
+    \Description{Plot of torque over time for two held maximum-torque tests, showing the torque being reduced after a period of sustained load.}
+    \label{fig:tht}
+\end{figure}
+
+To compare, regular use of the TorqueTuner has haptic effects, like the spring effect, outputting torque values well below that of the max torque and usually in intermittent periods, as Fig.~\ref{fig:pt} demonstrates.
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=\linewidth]{figures/perftest.pdf}
+    \caption{This figure exhibits an average use case of the TorqueTuner v3 using the spring effect as described in Subsec.~\ref{subsec:spring}. Left Pane, output torque over time, right pane the change in temperature. In the span of 35 seconds, the system held a temperature between 34 and 35 Celsius.}
+    \Description{Two side-by-side plots: intermittent low torque values over time, and a nearly flat temperature trace.}
+    \label{fig:pt}
+\end{figure}
+
+\subsection{Haptic effect stability} \label{sec:stability}
+The stability of the haptic effects on versions 2 and 3 of the TorqueTuner was tested. The difference between the two graphs' resolution is due to the OSC output rate of 40 ms for the ESP-32 versus the Raspberry Pi's 10 ms.
+\begin{figure*}[t]
+   \begin{minipage}{.48\textwidth}
+     \centering
+     \includegraphics[width=1\linewidth]{figures/ESPTest22.pdf}
+   \end{minipage}\hfill
+   \begin{minipage}{.48\textwidth}
+     \centering
+     \includegraphics[width=1\linewidth]{figures/RTest3.pdf}
+   \end{minipage}
+        \caption{Comparison of Linear Spring Effect in TorqueTuner versions 2 and 3. (Left) The ESP-32 TorqueTuner's angle output. \textcolor{green}{A} is the initial angular position of the motor. \textcolor{red}{B} originates from the motor suddenly twitching. \textcolor{blue}{C} is the self-oscillation of the motor when at rest and after being acted upon. (Right) v3 angle out with a lack of glitches.}
+        \Description{Two plots of normalized angle over time. The left (v2) shows a sudden jump between extremes and sustained oscillations; the right (v3) shows a smooth return to the rest position.}
+        \label{Fig:LS}
+\end{figure*}
+It was observed that the effect started and ended at the same position, as demonstrated by the horizontal line \textcolor{green}{A} and the motor's position lining up before and after the effect.
+Zone \textcolor{red}{B} in Left Subfig.~\ref{Fig:LS} highlights a glitch in the software which causes the motor to move between two extremities.
+Zone \textcolor{blue}{C} in Left Subfig.~\ref{Fig:LS} shows the occurrence of significant oscillations after being acted upon with a beating effect.
+The presence of glitches like \textcolor{red}{B} and quasi harmonic oscillations like \textcolor{blue}{C} are eliminated in the Raspberry Pi revision when comparing the two versions of the linear spring effect in Fig.~\ref{Fig:LS}. The difference in behaviors between the two effects is due to the change in \gls{pid} tuning. The Moteus controller's \gls{pid} on the Raspberry Pi variant has a higher damping coefficient, resulting in the effect returning to position from the initial deviation and not reflecting around the effect's initial position.
+
+\section{Conclusion}
+In this paper, I discuss the new implementation of the TorqueTuner and the consequent quantitative tests performed to compare the updated version with its predecessor.
+
+The tests showed improved stability and fidelity of haptic rendering on the TorqueTuner but also indicated potential thermal concerns, as the Moteus systems overheated under sustained loads. The system includes voltage derating measures to prevent damage, which affect the maximum torque output.
+
+Based on the results, the system's haptic rendering latency decreased from 1.19 ms to 0.54 ms, with reduced fluctuations. As mentioned in Sec.~\ref{sec:HRI}, the use of the Pi3Hat enables multiple motors to be connected to a single Raspberry Pi 4. It needs to be mentioned that according to the specifications~\cite{MJBOTS_Moteus_CommandRate_2024}, each additional motor added to the system increases the overall latency from a minimum of 0.45 ms to 1.25 ms with six motors.
+
+This bandwidth in latency allows for future applications in which multiple motors could be integrated into the TorqueTuner, opening possibilities for inter-modulation between motors, similar to the FireFader project~\cite{berdahlFireFaderSimpleOpenSource2013}. This can be achieved without relying on additional communication protocols such as Ethernet, Wi-Fi, serial, or \gls{osc}.
+
+The reworked motor system exhibits a linear response to positional input and, compared to the previous version, provides a more stable and consistent haptic rendering. The removal of harmonic oscillations (Left Subfig.~\ref{Fig:LS}, Item C) and motor spin-outs contributes to this improvement. The increased performance resulting from the transition to the Raspberry Pi platform and the reduced latency also lead to a more detailed rendering of haptic effects, both in the \gls{osc} output and on the dial, as illustrated in Fig.~\ref{Fig:LS}.
+
+During linearity tests, it was observed that the motor system may experience thermal issues when continuously operating at maximum torque for more than 30~seconds. Although such conditions are unlikely to occur during typical use, the maximum torque provided by the Moteus system is substantially higher than necessary for single-dial haptic applications and can cause user discomfort or strain.
+As mentioned in \citet{piaoAssessingImpactForce2024}, the output torque of haptic effects must be carefully calibrated to avoid overpowering the user. The effects should be perceptible, yet comfortable. One participant in that study suggested “adding a mechanism to adjust haptic spring tension [maximum torque of the spring effect] for different pitches”~\cite{piaoAssessingImpactForce2024}, highlighting the importance of maintaining a range of maximum torque values to convey more contextual information.
+
+Accordingly, the TorqueTuner’s maximum torque setting will be reserved for blocking-type haptic effects—such as the “wall” effect—where the user is not meant to surpass a physical boundary, thus restricting the playable haptic region. To mitigate potential thermal stress on the system, a heatsink will be applied to the controller and thermal regulation methods will be implemented in software.
+
+While the quantitative experiments and characterizations detailed in this paper establish that the TorqueTuner v3 achieves greater reliability, lower latency, and superior haptic stability compared to v2, it is important to note that these experiments do not inherently validate the device as an improved musical instrument or haptic DMI component. These technical assessments serve as an essential verification of systemic dependability, but they do not account for the subjective, qualitative nuances of live artistic expression or player-instrument interaction.
+
+%% Optional section from the template. For review, use anonymised links or redact this section.
+% \section{Media Links and Resources}
+% \begin{itemize}
+% 	\item Video: \url{https://example.com}
+% 	\item Code Repository: \url{https://example.com}
+% \end{itemize}
+
+%% The Ethical Standards section is mandatory for all NIME submissions.
+\section{Ethical Standards}
+%% TODO: write this section (funding sources, conflicts of interest, etc.).
+TODO: sources of funding, potential conflicts of interest, and any other information that helps ethically situate this research.
+
+%% TODO: acknowledgments (remove for anonymous review).
+% \begin{acks}
+% \end{acks}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+%% Appendix from the thesis (referenced in the PID section).
+\appendix
+\section{PID controllers} \label{app:PID}
+A motor can be moved precisely and efficiently with the help of a Proportional-Integral-Derivative (\gls{pid}) control system. Here is the general equation of a \gls{pid}:
+
+\begin{equation} \label{eq:PID}
+    u(t) = K_{pe}(t) + K_i \int_{0}^{t} e(\tau)d\tau + K_d \frac{de(t)}{dt}
+\end{equation}
+The $K$ coefficients within the \gls{pid} equation are for the proportional ($K_{pe}$), integral ($K_i$) and derivative terms ($K_d$).
+
+The proportional ($K_{pe}$) is the direct error (distance) of the command at time t. It is the desired position minus the actual position of the motor. The integrator is used to manage resistance within the trajectory. The integrative term will continue to increase to a maximum limit over the time it takes to achieve the position. The derivative, like a damper, is there to reduce variations and jitters in the motion.
+
+\glspl{pid} help motors perform given tasks. If all coefficients are calibrated accordingly, the motor will not overshoot the target position or begin to self-oscillate.
+
+\subsection{Latency and PID controllers for haptics devices}
+The derivative term of the \gls{pid} equation calculates the error's rate of change ($e(t)$). When moving to a target position, constant speeds are met with a quasi-static derivative term. In contrast, the initial departure and arrival of the target position result in the error's rate of change fluctuating. This fluctuation at the end of the movement is what can cause overshooting, depending on how quickly the system can respond to the change in values. As such, the derivative coefficient $K_d$ corrects for overshoot with higher coefficient values that cause stiffness and resistance in movement. At higher \gls{pid} sample rates, overshooting can be reduced and, as such, the $K_d$ coefficient can also be reduced.
+\citet{salisburyHapticRendering2004} argues that 1 kHz is an acceptable sample rate to render haptics without too much stiffness in the system response to user input or sacrifice in computational time. Compared to the early 2000's With computer systems, the 2020's modern systems can achieve higher sample rates without sacrificing computational bandwidth for rendering haptic scenes; therefore, there is no need to limit the sample rate to 1 kHz, essentially increasing the response and, inversely, the stiffness of the system.
+
+\end{document}
+\endinput
